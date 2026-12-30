@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CronoMondo — Cronometro & Focus Animato</title>
+  <meta name="description" content="Cronometro e timer focus moderno con obiettivi, traguardi e mondi animati interattivi che reagiscono se lasci la pagina.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="mine" data-status="idle">
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="15" r="9.5" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M14 10v5.5l3.8 2.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.5 3.5h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M21 6.5l2 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">CronoMondo</span>
+          <span class="brand-sub">Tempo che prende vita</span>
+        </div>
+      </div>
+
+      <div class="topbar-stats">
+        <div class="stat-pill" title="Tempo completato oggi">
+          <span class="stat-dot accent-dot"></span>
+          <span class="stat-label">Oggi</span>
+          <strong id="statToday">0m</strong>
+        </div>
+        <div class="stat-pill" title="Giorni consecutivi con almeno una sessione">
+          <span class="stat-icon">🔥</span>
+          <strong id="statStreak">0</strong>
+          <span class="stat-label">serie</span>
+        </div>
+        <div class="stat-pill" title="Obiettivi completati">
+          <span class="stat-icon">🏆</span>
+          <strong id="statBadges">0/10</strong>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnSound" class="icon-btn" type="button" title="Audio (M)" aria-label="Attiva o disattiva audio">
+          <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button id="btnZen" class="icon-btn" type="button" title="Modalità Zen (Z)" aria-label="Espandi modalità Zen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"/>
+            <polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/>
+            <line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-grid">
+      <!-- Left Hero Stage -->
+      <section class="hero-column">
+        <div class="stage-card">
+          <!-- Mode & Guard Bar -->
+          <div class="stage-topbar">
+            <div class="segmented" role="tablist" aria-label="Modalità">
+              <button class="seg-btn active" type="button" data-mode="stopwatch" role="tab" aria-selected="true">Cronometro</button>
+              <button class="seg-btn" type="button" data-mode="timer" role="tab" aria-selected="false">Timer Focus</button>
+            </div>
+
+            <div class="guard-pill" id="guardPill">
+              <span class="guard-indicator" aria-hidden="true"></span>
+              <label for="guardSelect" class="sr-only">Protezione distrazione</label>
+              <select id="guardSelect" title="Cosa succede se cambi scheda o esci dalla pagina">
+                <option value="strict">Anti-distrazione: Rottura subito</option>
+                <option value="grace">Anti-distrazione: Grazia 5s</option>
+                <option value="off">Anti-distrazione: Disattivata</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Animated Canvas World -->
+          <div class="canvas-wrap" id="canvasWrap" role="button" tabindex="0" aria-label="Scena animata interattiva">
+            <canvas id="sceneCanvas"></canvas>
+
+            <!-- Floating State Badge -->
+            <div class="scene-badge" id="sceneBadge">
+              <span class="badge-dot"></span>
+              <span id="sceneBadgeText">Pronto</span>
+            </div>
+
+            <!-- Grace Warning Overlay -->
+            <div class="grace-overlay hidden" id="graceOverlay" aria-live="assertive">
+              <div class="grace-card">
+                <span class="grace-icon">⚠️</span>
+                <strong id="graceTitle">Sei tornato giusto in tempo!</strong>
+                <p id="graceText">Tra <span id="graceCountdown">5</span>s si rompe tutto…</p>
+              </div>
+            </div>
+
+            <!-- Broken / Penalty Banner inside stage -->
+            <div class="broken-overlay hidden" id="brokenOverlay" aria-live="assertive">
+              <div class="broken-card">
+                <span class="broken-emoji" id="brokenEmoji">💥</span>
+                <h2 id="brokenTitle">Il piccone si è spezzato!</h2>
+                <p id="brokenDesc">Hai lasciato la pagina durante la sessione. Clicca per riparare e ricominciare.</p>
+                <div class="broken-actions">
+                  <button id="btnRepair" class="btn btn-primary" type="button">✨ Ripara e riparti</button>
+                  <button id="btnKeepPaused" class="btn btn-ghost" type="button">Azzera</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Victory Overlay inside stage -->
+            <div class="victory-overlay hidden" id="victoryOverlay" aria-live="polite">
+              <div class="victory-card">
+                <span class="victory-emoji" id="victoryEmoji">💎</span>
+                <h2 id="victoryTitle">Obiettivo raggiunto!</h2>
+                <p id="victoryDesc">Hai completato la tua sessione senza distrazioni.</p>
+                <div class="victory-actions">
+                  <button id="btnVictoryContinue" class="btn btn-primary" type="button">Nuova sessione</button>
+                  <button id="btnVictoryKeep" class="btn btn-ghost" type="button">Continua a scorrere</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Exit Zen Button -->
+            <button id="btnExitZen" class="zen-exit-btn" type="button" aria-label="Esci da modalità Zen">✕ Esci da Zen</button>
+
+            <!-- Click Hint -->
+            <div class="canvas-hint" id="canvasHint">Tocca la scena per un effetto extra</div>
+          </div>
+
+          <!-- Digital Readout + Narration -->
+          <div class="readout-panel">
+            <div class="time-row">
+              <div class="time-display" id="timeDisplay" aria-live="off">
+                <span id="timeMain">00:00</span><span class="time-ms" id="timeMs">.00</span>
+              </div>
+              <button id="btnToggleMs" class="chip-mini" type="button" title="Mostra o nascondi centesimi">.00</button>
+            </div>
+
+            <p class="scene-narration" id="sceneNarration">Il minatore aspetta il primo colpo di piccone.</p>
+
+            <!-- Active Goal / Timer Progress Bar -->
+            <div class="progress-block" id="progressBlock">
+              <div class="progress-meta">
+                <span id="progressGoalLabel">Obiettivo attivo: Sprint Veloce (5:00)</span>
+                <span id="progressPercent">0%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                <div class="progress-milestones" aria-hidden="true">
+                  <span style="left: 25%"></span>
+                  <span style="left: 50%"></span>
+                  <span style="left: 75%"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary Controls -->
+            <div class="controls-row">
+              <button id="btnStartPause" class="btn btn-primary btn-lg" type="button">
+                <span class="btn-icon" id="startPauseIcon">▶</span>
+                <span id="startPauseLabel">Avvia</span>
+              </button>
+
+              <button id="btnLap" class="btn btn-secondary btn-lg" type="button" title="Registra giro (L)">
+                <span>Giro</span>
+              </button>
+
+              <button id="btnReset" class="btn btn-ghost btn-lg" type="button" title="Reset (R)">
+                <span>Reset</span>
+              </button>
+
+              <button id="btnTestBreak" class="btn btn-danger-soft btn-lg" type="button" title="Simula l'uscita dalla pagina per vedere l'animazione di rottura">
+                <span>⚡ Testa rottura</span>
+              </button>
+            </div>
+
+            <!-- Timer Quick Duration Selector (shown in timer mode) -->
+            <div class="timer-presets hidden" id="timerPresets">
+              <span class="presets-label">Durata:</span>
+              <button class="preset-chip" type="button" data-seconds="30">30s</button>
+              <button class="preset-chip" type="button" data-seconds="60">1m</button>
+              <button class="preset-chip active" type="button" data-seconds="300">5m</button>
+              <button class="preset-chip" type="button" data-seconds="900">15m</button>
+              <button class="preset-chip" type="button" data-seconds="1500">25m</button>
+              <button class="preset-chip" type="button" data-seconds="2700">45m</button>
+              <label class="custom-min-wrap" title="Minuti personalizzati">
+                <input id="customTimerMinutes" type="number" min="1" max="180" value="10" aria-label="Minuti personalizzati">
+                <span>min</span>
+              </label>
+              <button id="btnApplyCustomTimer" class="preset-chip" type="button">Imposta</button>
+            </div>
+
+            <!-- Keyboard Hints -->
+            <div class="kbd-hints" aria-hidden="true">
+              <span><kbd>Spazio</kbd> Avvia/Pausa</span>
+              <span><kbd>L</kbd> Giro</span>
+              <span><kbd>R</kbd> Reset</span>
+              <span><kbd>1–6</kbd> Scena</span>
+              <span><kbd>Z</kbd> Zen</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selectable Animations Strip -->
+        <section class="scenes-section" aria-label="Scegli animazione">
+          <div class="section-head">
+            <h2>Mondi animati</h2>
+            <span class="section-sub">6 stili unici con animazione di rottura dedicata se lasci la pagina</span>
+          </div>
+          <div class="scenes-grid" id="scenesGrid"></div>
+        </section>
+      </section>
+
+      <!-- Right Sidebar Panel -->
+      <aside class="side-column">
+        <div class="side-card">
+          <div class="side-tabs" role="tablist" aria-label="Strumenti">
+            <button class="side-tab active" type="button" data-tab="goals" role="tab" aria-selected="true">Obiettivi</button>
+            <button class="side-tab" type="button" data-tab="laps" role="tab" aria-selected="false">Giri <span class="tab-count" id="lapsCount">0</span></button>
+            <button class="side-tab" type="button" data-tab="badges" role="tab" aria-selected="false">Traguardi</button>
+            <button class="side-tab" type="button" data-tab="history" role="tab" aria-selected="false">Storico</button>
+          </div>
+
+          <!-- Goals Tab -->
+          <div class="tab-pane active" id="pane-goals" role="tabpanel">
+            <div class="daily-card">
+              <div class="daily-head">
+                <div>
+                  <span class="eyebrow">Obiettivo giornaliero</span>
+                  <strong id="dailyProgressText">0 / 30 min</strong>
+                </div>
+                <button id="btnEditDaily" class="chip-mini" type="button">Modifica</button>
+              </div>
+              <div class="daily-bar">
+                <div class="daily-bar-fill" id="dailyBarFill" style="width: 0%"></div>
+              </div>
+              <div class="daily-foot">
+                <span id="dailyEncouragement">Inizia la prima sessione di oggi ✨</span>
+              </div>
+            </div>
+
+            <div class="goals-list-head">
+              <h3>I tuoi obiettivi</h3>
+              <button id="btnOpenGoalModal" class="btn btn-primary btn-sm" type="button">+ Nuovo</button>
+            </div>
+
+            <div class="goals-list" id="goalsList"></div>
+          </div>
+
+          <!-- Laps Tab -->
+          <div class="tab-pane" id="pane-laps" role="tabpanel">
+            <div class="pane-head-row">
+              <h3>Giri registrati</h3>
+              <button id="btnClearLaps" class="chip-mini" type="button">Pulisci</button>
+            </div>
+            <div class="laps-summary" id="lapsSummary"></div>
+            <div class="laps-list" id="lapsList"></div>
+          </div>
+
+          <!-- Badges Tab -->
+          <div class="tab-pane" id="pane-badges" role="tabpanel">
+            <div class="pane-head-row">
+              <h3>Traguardi sbloccabili</h3>
+              <span class="muted-label" id="badgesProgressLabel">0 su 10</span>
+            </div>
+            <div class="badges-grid" id="badgesGrid"></div>
+          </div>
+
+          <!-- History Tab -->
+          <div class="tab-pane" id="pane-history" role="tabpanel">
+            <div class="pane-head-row">
+              <h3>Ultime sessioni</h3>
+              <button id="btnClearHistory" class="chip-mini" type="button">Svuota</button>
+            </div>
+            <div class="history-stats" id="historyStats"></div>
+            <div class="history-list" id="historyList"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- New Goal Modal -->
+  <div class="modal-backdrop hidden" id="goalModal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="goalModalTitle">Crea un nuovo obiettivo</h3>
+        <button id="btnCloseGoalModal" class="icon-btn icon-btn-sm" type="button" aria-label="Chiudi">✕</button>
+      </div>
+      <form id="goalForm" class="goal-form">
+        <label class="field">
+          <span>Nome obiettivo</span>
+          <input id="goalTitleInput" type="text" maxlength="42" placeholder="Es. Studio capitolo 4" required>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Minuti</span>
+            <input id="goalMinutesInput" type="number" min="0" max="180" value="15" required>
+          </label>
+          <label class="field">
+            <span>Secondi</span>
+            <input id="goalSecondsInput" type="number" min="0" max="59" value="0" required>
+          </label>
+        </div>
+        <label class="field">
+          <span>Mondo abbinato</span>
+          <select id="goalSceneInput">
+            <option value="mine">⛏️ Miniera del Piccone</option>
+            <option value="lighthouse">🗼 Faro nella Tempesta</option>
+            <option value="garden">🌸 Giardino Zen</option>
+            <option value="forge">🔥 Fucina del Fabbro</option>
+            <option value="rocket">🚀 Razzo Orbitale</option>
+            <option value="alchemy">🧪 Pozione Alchemica</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="btnCancelGoalModal" class="btn btn-ghost">Annulla</button>
+          <button type="submit" class="btn btn-primary">Salva obiettivo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Daily Target Modal -->
+  <div class="modal-backdrop hidden" id="dailyModal" role="dialog" aria-modal="true" aria-labelledby="dailyModalTitle">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-head">
+        <h3 id="dailyModalTitle">Obiettivo giornaliero</h3>
+        <button id="btnCloseDailyModal" class="icon-btn icon-btn-sm" type="button" aria-label="Chiudi">✕</button>
+      </div>
+      <form id="dailyForm" class="goal-form">
+        <label class="field">
+          <span>Minuti target al giorno</span>
+          <input id="dailyMinutesInput" type="number" min="1" max="600" value="30" required>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="btnCancelDailyModal" class="btn btn-ghost">Annulla</button>
+          <button type="submit" class="btn btn-primary">Salva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
